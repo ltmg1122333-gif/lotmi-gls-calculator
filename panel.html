@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLS 运费×利润计算器</title>
+<style>
+  :root{
+    --blue:#0E9F6E; --blue-d:#087F5B; --blue-l:#E6F7EF;
+    --card:#fff; --ink:#16263a; --muted:#5a6b80; --line:#cddcec;
+    --green:#0E7A5F; --green-l:#E7F6F0; --warn:#B25E09;
+    --input:#FFF7DF; --shadow:0 2px 10px rgba(18,86,148,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:13px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .app{width:100%;max-width:100%;margin:0;background:#fff;min-height:100vh;box-shadow:none}
+  .top{position:sticky;top:0;z-index:20;background:linear-gradient(120deg,#087F5B,#12A37A);color:#fff;padding:9px 12px}
+  .r1{display:flex;align-items:center;gap:8px}
+  .r1 h1{font-size:15px;font-weight:800;margin:0 auto 0 0;letter-spacing:.3px}
+  .tag{font-size:10px;background:rgba(255,255,255,.2);padding:2px 6px;border-radius:9px;white-space:nowrap}
+  .sub{text-align:center;font-size:10px;opacity:.9;margin-top:2px}
+  .mini{border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.15);color:#fff;
+        border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap}
+  .mini:hover{background:rgba(255,255,255,.3)}
+  .wrap{padding:9px 10px 14px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:9px;overflow:hidden;box-shadow:var(--shadow)}
+  .panel>h2{margin:0;font-size:12px;font-weight:800;padding:7px 10px;background:var(--blue-l);
+            border-left:4px solid var(--blue);color:var(--blue-d)}
+  .body{padding:9px 10px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:7px 9px}
+  label{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  input[type=number],input[type=text],select{width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:5px;
+       background:var(--input);color:var(--ink);font-size:14px;font-weight:600;outline:none}
+  input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(14,159,110,.15)}
+  input[readonly]{background:var(--blue-l);color:var(--blue-d)}
+  .radio{margin-top:9px;border-top:1px dashed var(--line);padding-top:7px}
+  .radio .rt{font-size:11px;font-weight:700;color:var(--blue-d);margin-bottom:5px}
+  .radio label{display:flex;align-items:center;gap:5px;margin:3px 0;font-size:12px;color:var(--ink);font-weight:500;cursor:pointer}
+  .radio input{width:auto;margin:0}
+  .freight{background:linear-gradient(135deg,#f2fbf7,#e3f5ed);border:1px solid #b9ddce;border-radius:8px;padding:10px;margin-bottom:9px}
+  .freight .fh{display:flex;align-items:baseline;justify-content:space-between}
+  .freight .tier{font-size:19px;font-weight:800;color:var(--green)}
+  .freight .amt{font-size:22px;font-weight:800;color:var(--green)}
+  .freight .fx{font-size:11px;color:var(--muted);margin-top:5px}
+  .hit{font-size:11px;color:var(--green);margin-top:5px;display:flex;align-items:center;gap:5px}
+  .hit .btn{margin-left:auto}
+  .profit{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:var(--shadow)}
+  .profit .ph{font-size:12px;font-weight:800;padding:7px 10px;background:var(--blue-l);color:var(--blue-d)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  td{padding:5px 10px;border-bottom:1px dashed var(--line)}
+  td.k{color:var(--muted)}
+  td.p{text-align:right;color:var(--muted);width:62px}
+  td.v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;width:82px}
+  tr.sum td{background:var(--green-l);font-weight:800;color:var(--green);border-top:2px solid var(--green);font-size:14px}
+  .ratebar{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#f7f9fc;font-size:11px;color:var(--muted)}
+  .footer{position:sticky;bottom:0;left:auto;transform:none;width:100%;max-width:100%;
+          display:flex;gap:6px;padding:8px 10px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+  .footer button{flex:1;padding:8px 0;border:1px solid var(--line);background:#f7f9fc;border-radius:6px;
+                 cursor:pointer;font-size:12px;font-weight:700;color:var(--blue-d)}
+  .footer button.pri{background:#0E9F6E;border-color:#0E9F6E;color:#fff}
+  .toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#16263a;color:#fff;
+         padding:7px 14px;border-radius:6px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+  .toast.show{opacity:1}
+  dialog{border:none;border-radius:9px;box-shadow:0 12px 36px rgba(0,0,0,.25);max-width:calc(100% - 20px);width:94%;padding:0}
+  dialog::backdrop{background:rgba(0,0,0,.4)}
+  dialog h3{margin:0;padding:10px 14px;background:var(--blue);color:#fff;font-size:14px}
+  dialog .dc{padding:12px 14px;max-height:65vh;overflow:auto}
+  dialog table{font-size:11px}
+  dialog td{padding:4px 5px}
+  dialog .acts{display:flex;justify-content:flex-end;gap:6px;padding:8px 14px;border-top:1px solid var(--line)}
+  .note{font-size:11px;color:var(--warn);background:#FFF6E8;border:1px solid #F0D6A8;border-radius:5px;padding:6px 8px;margin-top:8px}
+  .chkline{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink);margin-top:7px}
+  .chkline input{width:auto;margin:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="r1">
+      <span class="tag" id="savedTag">已保存 ✓</span>
+      <h1 title="GLS = Lotmi Global Logistics Service，原 OGL。平台自营跨境直发物流，运费按官方六档费率计算">GLS 运费 × 利润计算器</h1>
+      <button class="mini" id="btnOpt">选项</button>
+    </div>
+    <div class="sub">跨境李哥 Lotmi 专用　·　GLS＝官方物流（原 OGL）　·　制作：跨境长安李哥</div>
+  </div>
+
+  <div class="wrap">
+    <div class="panel"><h2>① 输入</h2><div class="body">
+      <div class="g2">
+        <div><label>名称</label><input id="name" type="text" value="11"></div>
+        <div><label>重量 g（含包装）</label><input id="weight" type="number" step="1" value="55"></div>
+        <div><label>申报价 元（定档位）</label><input id="declared" type="number" step="0.01" value="40"></div>
+        <div><label>售价 元</label><input id="price" type="number" step="0.01" value="40"></div>
+        <div><label>进货成本</label><input id="purchase" type="number" step="0.01" value="9.7"></div>
+        <div><label>国内运费</label><input id="domestic" type="number" step="0.01" value="0"></div>
+        <div><label>代贴单</label><input id="label" type="number" step="0.01" value="2"></div>
+        <div><label>其他成本</label><input id="other" type="number" step="0.01" value="0"></div>
+      </div>
+      <div class="radio">
+        <div class="rt">点击付费（三选一）</div>
+        <label><input type="radio" name="ads" value="0" checked> 1　否（不计提）</label>
+        <label><input type="radio" name="ads" value="23"> 2　所有商品　售价 × 23%</label>
+        <label><input type="radio" name="ads" value="35"> 3　选择商品　售价 × 35%</label>
+      </div>
+      <div class="chkline"><input type="checkbox" id="volOn"> 大件计抛（填包装尺寸，仅 Big / Premium Big 生效）</div>
+      <div class="g2" id="dims" style="display:none;margin-top:6px">
+        <div><label>长 cm</label><input id="dimL" type="number" step="0.1" value="30"></div>
+        <div><label>宽 cm</label><input id="dimW" type="number" step="0.1" value="20"></div>
+        <div><label>高 cm</label><input id="dimH" type="number" step="0.1" value="10"></div>
+        <div><label>体积重 g</label><input id="volW" type="number" readonly></div>
+      </div>
+    </div></div>
+
+    <div class="freight">
+      <div class="fh"><span class="tier" id="tier">Extra Small</span><span class="amt" id="freight">4.26</span></div>
+      <div class="fx" id="formula">Extra Small = 2.90 + 0.0247 × 55g = 4.26</div>
+      <div class="hit"><span id="hitTxt">✓ 已命中 1 个渠道 · GLS 官方陆运</span>
+        <button class="mini" id="btnRate" style="color:#0E7A5F;border-color:#9bc9b5;background:rgba(255,255,255,.7)">资费表</button></div>
+    </div>
+
+    <div class="profit">
+      <div class="ph">③ 利润（占售价）</div>
+      <table>
+        <tr><td class="k">售价</td><td class="p">100.0%</td><td class="v" id="oPrice">40.00</td></tr>
+        <tr><td class="k">进货成本</td><td class="p" id="pPurchase">24.2%</td><td class="v" id="oPurchase">9.70</td></tr>
+        <tr><td class="k">国内运费</td><td class="p" id="pDomestic">0.0%</td><td class="v" id="oDomestic">0.00</td></tr>
+        <tr><td class="k">代贴单</td><td class="p" id="pLabel">5.0%</td><td class="v" id="oLabel">2.00</td></tr>
+        <tr><td class="k">其他成本</td><td class="p" id="pOther">0.0%</td><td class="v" id="oOther">0.00</td></tr>
+        <tr><td class="k">GLS 运费</td><td class="p" id="pFreight">10.7%</td><td class="v" id="oFreight">4.26</td></tr>
+        <tr><td class="k">点击付费</td><td class="p" id="pAds">0.0%</td><td class="v" id="oAds">0.00</td></tr>
+        <tr id="rowEfee" style="display:none"><td class="k">电子服务费</td><td class="p" id="pEfee">0.0%</td><td class="v" id="oEfee">0.00</td></tr>
+        <tr><td class="k">平台费率</td><td class="p" id="pComm">26.0%</td><td class="v" id="oComm">10.40</td></tr>
+        <tr class="sum"><td>毛利</td><td class="p" id="pProfit">34.1%</td><td class="v" id="oProfit">13.64</td></tr>
+      </table>
+      <div class="ratebar"><span id="feeNote">费率 26%（可在选项中修改）</span><span id="marginNote">占售价 34.1%</span></div>
+      <div class="note" id="warn"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button id="btnSet">参数设置</button>
+    <button id="btnDemo">截图样例</button>
+    <button id="btnCopy">复制结果</button>
+    <button id="btnReset">重置</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<dialog id="dlgRate">
+  <h3>GLS（原 OGL）官方六档费率 · 2026-08-24 起</h3>
+  <!-- rate table below -->
+  <div class="dc">
+    <table>
+      <tr><td>档位</td><td>申报价</td><td>实重</td><td>固定费</td><td>每克</td><td>计抛</td></tr>
+      <tr><td>Extra Small</td><td>≤¥135</td><td>1–500g</td><td>2.90</td><td>0.0247</td><td>否</td></tr>
+      <tr><td>Budget</td><td>≤¥135</td><td>501–35000g</td><td>22.25</td><td>0.0164</td><td>否</td></tr>
+      <tr><td>Small</td><td>¥135.01–635</td><td>1–2000g</td><td>15.48</td><td>0.0242</td><td>否</td></tr>
+      <tr><td>Big</td><td>¥135.01–635</td><td>2001–35000g</td><td>34.82</td><td>0.0164</td><td>是 ÷12000</td></tr>
+      <tr><td>Premium Small</td><td>¥635.01–22525</td><td>1–5000g</td><td>21.28</td><td>0.0242</td><td>否</td></tr>
+      <tr><td>Premium Big</td><td>¥635.01–22525</td><td>5001–35000g</td><td>59.97</td><td>0.0222</td><td>是 ÷12000</td></tr>
+    </table>
+    <p style="font-size:11px;color:#5a6b80">体积重 g = 长×宽×高（cm）÷12；Big / Premium Big 取实重与体积重较大者。<br>
+    电子服务费 = min(200, max(15, 货值卢布×2%))，官方每单必扣，本工具默认关闭以对齐截图口径。</p>
+  </div>
+  <div class="acts"><button class="mini" onclick="document.getElementById('dlgRate').close()">关闭</button></div>
+</dialog>
+
+<dialog id="dlgSet">
+  <h3>参数设置</h3>
+  <div class="dc">
+    <div class="g2">
+      <div><label>平台费率 %（佣金等综合）</label><input id="setComm" type="number" step="0.1" value="26"></div>
+      <div><label>汇率 卢布/元</label><input id="setFx" type="number" step="0.01" value="12.47"></div>
+    </div>
+    <div class="chkline"><input type="checkbox" id="setEfee"> 计入电子服务费（2%，15–200 卢布封顶）</div>
+    <p style="font-size:11px;color:#5a6b80">截图版本把 2% 服务费折进了 26% 综合费率，所以默认关闭才能复现 13.64 元毛利。若后台费率单列，请勾选此项并把费率改成纯佣金。</p>
+  </div>
+  <div class="acts"><button class="mini" onclick="document.getElementById('dlgSet').close()">取消</button><button class="mini" id="btnSaveSet" style="background:#0E9F6E;color:#fff">保存</button></div>
+</dialog>
+
+<script>
+const RATES=[
+ {k:'Extra Small', vmin:0,     vmax:135,    wmin:1,    wmax:500,  fix:2.90,  vr:0.0247, vol:false},
+ {k:'Budget',      vmin:0,     vmax:135,    wmin:501,  wmax:35000,fix:22.25, vr:0.0164, vol:false},
+ {k:'Small',       vmin:135.01,vmax:635,    wmin:1,    wmax:2000, fix:15.48, vr:0.0242, vol:false},
+ {k:'Big',         vmin:135.01,vmax:635,    wmin:2001, wmax:35000,fix:34.82, vr:0.0164, vol:true },
+ {k:'Premium Small',vmin:635.01,vmax:22525, wmin:1,    wmax:5000, fix:21.28, vr:0.0242, vol:false},
+ {k:'Premium Big', vmin:635.01,vmax:22525,  wmin:5001, wmax:35000,fix:59.97, vr:0.0222, vol:true }
+];
+const IDS=['name','weight','declared','price','purchase','domestic','label','other','dimL','dimW','dimH'];
+const $=id=>document.getElementById(id);
+let cfg={comm:26,fx:12.47,efee:false};
+
+function num(id){return parseFloat($(id).value)||0}
+function fmt(n){return (Math.round(n*100)/100).toFixed(2)}
+function pct(n,base){return base>0?(n/base*100).toFixed(1)+'%':'0.0%'}
+function toast(t){let e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1600)}
+
+function calc(){
+  const v=num('declared'), w=num('weight'), price=num('price');
+  const volW=num('dimL')*num('dimW')*num('dimH')/12;
+  $('volW').value=fmt(volW);
+  let tier=RATES.find(r=>v>=r.vmin&&v<=r.vmax&&w>=r.wmin&&w<=r.wmax);
+  if(!tier){ // 超出官方表：按最接近的货值档兜底，明确提示
+    const band=v<=135?RATES.slice(0,2):(v<=635?RATES.slice(2,4):RATES.slice(4,6));
+    tier=band.reduce((a,b)=>Math.abs(b.wmin-w)<Math.abs(a.wmin-w)?b:a);
+    $('warn').textContent='⚠ 申报价/重量超出官方费率表范围，已按最接近档位估算，请以卖家后台账单为准。';
+  }else $('warn').textContent='';
+
+  const bill=$('volOn').checked&&tier.vol?Math.max(w,volW):w;
+  const freight=tier.fix+tier.vr*bill;
+  const eRUB=Math.min(200,Math.max(15,v*cfg.fx*0.02));
+  const eFee=cfg.efee?eRUB/cfg.fx:0;
+  const ads=price*parseFloat(document.querySelector('input[name=ads]:checked').value)/100;
+  const comm=price*cfg.comm/100;
+
+  $('tier').textContent=tier.k+(bill>w?' · 按体积重':'');
+  $('freight').textContent=fmt(freight);
+  $('formula').textContent=`${tier.k} = ${tier.fix.toFixed(2)} + ${tier.vr} × ${fmt(bill)}g = ${fmt(freight)}`;
+
+  const rows=[['purchase',num('purchase')],['domestic',num('domestic')],['label',num('label')],['other',num('other')],['freight',freight],['ads',ads],['Efee',eFee],['Comm',comm]];
+  rows.forEach(([k,val])=>{ $('o'+k).textContent=fmt(val); $('p'+k).textContent=pct(val,price) });
+  $('rowEfee').style.display=cfg.efee?'':'none';
+  const profit=price-rows.reduce((s,r)=>s+r[1],0);
+  $('oProfit').textContent=fmt(profit);
+  $('pProfit').textContent=pct(profit,price);
+  $('marginNote').textContent='占售价 '+pct(profit,price);
+  $('feeNote').textContent=`费率 ${cfg.comm}%（票 ${fmt(comm)}）· 汇率 1 元 = ${cfg.fx} 卢布`;
+  save();
+}
+
+function save(){
+  const d={};IDS.forEach(id=>d[id]=$(id).value);
+  d.ads=document.querySelector('input[name=ads]:checked').value;
+  d.volOn=$('volOn').checked;d.cfg=cfg;
+  localStorage.setItem('glsCalc',JSON.stringify(d));
+  $('savedTag').textContent='已保存 ✓';
+}
+function load(){
+  const s=localStorage.getItem('glsCalc');if(!s)return;
+  try{const d=JSON.parse(s);IDS.forEach(id=>{if(d[id]!==undefined)$(id).value=d[id]});
+    if(d.ads!==undefined){const r=document.querySelector(`input[name=ads][value="${d.ads}"]`);if(r)r.checked=true}
+    $('volOn').checked=!!d.volOn;if(d.cfg)cfg=Object.assign(cfg,d.cfg);
+    $('dims').style.display=$('volOn').checked?'grid':'none';
+  }catch(e){}
+}
+function reset(){
+  if(!confirm('清空所有输入并恢复默认？'))return;
+  localStorage.removeItem('glsCalc');location.reload();
+}
+
+IDS.forEach(id=>$(id).addEventListener('input',calc));
+document.querySelectorAll('input[name=ads]').forEach(r=>r.addEventListener('change',calc));
+$('volOn').addEventListener('change',()=>{$('dims').style.display=$('volOn').checked?'grid':'none';calc()});
+$('btnRate').onclick=()=>dlgRate.showModal();
+$('btnOpt').onclick=()=>{$('setComm').value=cfg.comm;$('setFx').value=cfg.fx;$('setEfee').checked=cfg.efee;dlgSet.showModal()};
+$('btnSet').onclick=()=>$('btnOpt').click();
+$('btnSaveSet').onclick=()=>{cfg={comm:parseFloat($('setComm').value)||0,fx:parseFloat($('setFx').value)||12.47,efee:$('setEfee').checked};
+  dlgSet.close();calc();toast('参数已保存')};
+$('btnDemo').onclick=()=>{const d={name:'11',weight:'55',declared:'40',price:'40',purchase:'9.7',domestic:'0',label:'2',other:'0'};
+  Object.entries(d).forEach(([k,v])=>$(k).value=v);
+  document.querySelector('input[name=ads][value="0"]').checked=true;$('volOn').checked=false;$('dims').style.display='none';
+  calc();toast('已填入截图样例：毛利 13.64 / 34.1%')};
+$('btnCopy').onclick=()=>{
+  const txt=[$('name').value+' · GLS利润测算',
+    `申报价 ${$('declared').value} 元 / 重量 ${$('weight').value} g`,
+    `档位 ${$('tier').textContent}，运费 ${$('freight').textContent} 元`,
+    `售价 ${fmt(num('price'))}，进货 ${fmt(num('purchase'))}，国内运费 ${fmt(num('domestic'))}，代贴单 ${fmt(num('label'))}，其他 ${fmt(num('other'))}`,
+    `点击付费 ${fmt(num('price')*parseFloat(document.querySelector('input[name=ads]:checked').value)/100)}，平台费率 ${cfg.comm}%`,
+    `毛利 ${$('oProfit').textContent} 元，占售价 ${$('pProfit').textContent}`].join('\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('结果已复制')).catch(()=>toast('复制失败，请手动选择'));
+};
+$('btnReset').onclick=reset;
+load();calc();
+</script>
+</body>
+</html>
